@@ -1,0 +1,39 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release EXE
+        run: cargo build --release --manifest-path native/Cargo.toml
+      - name: Prepare asset
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item native/target/release/snapflow.exe dist/SnapFlow.exe
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "SnapFlow ${{ github.ref_name }}"
+          body: |
+            SnapFlow 原生 Rust 版：截图 / 标注 / OCR / 图上翻译 / 录像 / 贴图。
+
+            - 单文件 EXE，Windows 10/11 x64
+            - 区域截图 Ctrl+Alt+S，全屏 Ctrl+Alt+F，窗口 Ctrl+Alt+W，录屏 Ctrl+Alt+R
+            - 编辑器内点“译图”可把译文直接绘制回图片
+            - 双击托盘图标打开设置；录屏包含 WASAPI 系统声音
+
+            详细说明见仓库 README。
+          files: dist/SnapFlow.exe
+          draft: false
+          prerelease: false
